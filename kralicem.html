@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kraliçeme Özel 👑</title>
+  <style>
+    @import url('https://googleapis.com');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090306;
+      font-family: 'Montserrat', sans-serif;
+      color: #fff5f7;
+    }
+
+    /* Arka Plan Görsel Katmanları ve Sinematik Tahttan İniş Animasyonu */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center top;
+      z-index: 0;
+      will-change: transform, opacity, filter;
+    }
+
+    #img-throne {
+      background-image: url('taht.jpg');
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 1.6s ease 0.4s, filter 1.6s ease;
+    }
+
+    #img-kneel {
+      background-image: url('rulo.jpg');
+      opacity: 0;
+      transform: scale(1.16) translateY(-45px);
+      filter: brightness(0.6);
+      transition: transform 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.7s, opacity 1.8s ease 0.7s, filter 2.2s ease 0.7s;
+    }
+
+    /* İsim Doğrulandığında Çalışan Hareket */
+    .unlocked #img-throne {
+      opacity: 0;
+      transform: scale(1.12) translateY(-35px);
+      filter: blur(4px) brightness(1.2);
+    }
+
+    .unlocked #img-kneel {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: brightness(1);
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 4, 10, 0.12) 0%, rgba(8, 2, 5, 0.72) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .stage {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 16px 32px;
+    }
+
+    /* İsim Doğrulama Kutusu */
+    .auth-box {
+      background: rgba(20, 6, 13, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 192, 203, 0.35);
+      border-radius: 18px;
+      padding: 18px 20px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+      transition: all 0.9s ease;
+    }
+    .auth-box.hidden {
+      opacity: 0;
+      transform: translateY(-30px);
+      pointer-events: none;
+    }
+    .auth-box h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      color: #ffd1dc;
+      margin-bottom: 4px;
+    }
+    .auth-box p {
+      font-size: 0.78rem;
+      color: #e2b8c3;
+      margin-bottom: 12px;
+    }
+    .input-group { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 192, 203, 0.4);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 0.85rem;
+      outline: none;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    input::placeholder { color: rgba(255, 218, 224, 0.5); }
+    button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #d6336c, #800f2f);
+      color: #fff;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .error-msg {
+      color: #ff8fa3;
+      font-size: 0.75rem;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+
+    /* Mühürlü Ferman Butonu */
+    .bottom-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .letter-prompt {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+      transition: all 1.2s ease 1.8s;
+    }
+    .unlocked .letter-prompt {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .wax-btn {
+      background: radial-gradient(circle at 30% 30%, #ff4d6d, #800f2f);
+      border: 2px solid #ffd166;
+      padding: 13px 28px;
+      border-radius: 50px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      box-shadow: 0 0 28px rgba(255, 77, 109, 0.75);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .hint-footer {
+      font-size: 0.76rem;
+      color: #ffd1dc;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+    .hint-footer.visible { opacity: 0.9; }
+    /* Açılan Parşömen Ferman Penceresi */
+    .letter-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(8, 2, 5, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    .letter-modal.open { opacity: 1; pointer-events: auto; }
+    .parchment {
+      background: linear-gradient(180deg, #fdf3dc 0%, #f5e1b5 100%);
+      color: #3d1c0e;
+      width: 100%;
+      max-width: 410px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 55px rgba(0,0,0,0.85), inset 0 0 0 2px #d4a359;
+      text-align: center;
+    }
+    .parchment h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.65rem;
+      color: #800f2f;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(128, 15, 47, 0.25);
+      padding-bottom: 6px;
+    }
+    .parchment p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.18rem;
+      line-height: 1.6;
+      margin-bottom: 18px;
+      white-space: pre-line;
+      text-align: left;
+    }
+    .decision-area {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+      min-height: 54px;
+    }
+    .forgive-btn {
+      background: linear-gradient(135deg, #d90429, #800f2f);
+      color: #fff;
+      font-size: 0.95rem;
+      padding: 11px 22px;
+      border-radius: 25px;
+      box-shadow: 0 4px 15px rgba(217, 4, 41, 0.45);
+      transition: all 0.25s ease;
+    }
+    .no-btn {
+      background: #6c757d;
+      color: #fff;
+      font-size: 0.85rem;
+      padding: 9px 18px;
+      border-radius: 25px;
+      transition: all 0.2s ease;
+    }
+    .funny-note {
+      font-size: 0.82rem;
+      color: #9b1138;
+      font-weight: 600;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body id="bodyRoot">
+
+  <div class="bg-layer" id="img-throne"></div>
+  <div class="bg-layer" id="img-kneel"></div>
+  <div class="vignette"></div>
+  <canvas id="petals"></canvas>
+  <div class="stage">
+    <div class="auth-box" id="authBox">
+      <h2>Tahtın Gerçek Sahibine</h2>
+      <p>Kraliçenin tahtından inmesi için adını ve soyadını yaz</p>
+      <div class="input-group">
+        <input type="text" id="nameInput" placeholder="Adın Soyadın..." autocomplete="off" />
+        <button onclick="checkName()">Gir</button>
+      </div>
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="letter-prompt">
+        <button class="wax-btn" onclick="openLetter()">📜 Mühürlü Fermanı Aç</button>
+      </div>
+      <div class="hint-footer" id="hintFooter">Ekrana dokundukça senin için güller ve kalpler açacak... 🌹</div>
+    </div>
+  </div>
+
+  <div class="letter-modal" id="letterModal">
+    <div class="parchment">
+      <h3 id="letterTitle">Şeyma Selin,</h3>
+      <p id="letterText"></p>
+      <div class="decision-area" id="decisionArea">
+        <button class="forgive-btn" id="forgiveBtn" onclick="acceptForgiveness()">Affettim ❤️</button>
+        <button class="no-btn" id="noBtn" onclick="handleNoClick()">Hayır 😒</button>
+      </div>
+      <div class="funny-note" id="funnyNote"></div>
+    </div>
+  </div>
+
+  <script>
+    const MEKTUP_METNI = `Sen bana darıldığında dünyanın bütün neşesi bir anda duruyor sanki. Kraliçeler tahtında oturur ama benim bütün dünyam senin tek bir tebessümüne bakıyor.
+
+Bugün bütün gururumu tahtın basamaklarında bıraktım, sadece kalbine yeniden dokunabilmek için diz çöküyorum. Seni üzdüğüm, canını sıktığım her an için içtenlikle özür dilerim. Zarafetinle, duruşunla ve kalbinle benim için her şeyden değerlisin.
+
+Şu an etrafında süzülen kiraz çiçekleri ve kırmızı güller gibi, kalbinin yeniden yumuşamasını bekliyorum. Ne olursa olsun hep yanındayım; iyi ki hayatımdasın. ❤️`;
+
+    document.getElementById('letterText').textContent = MEKTUP_METNI;
+
+    let isUnlocked = false;
+    let isForgiven = false;
+    let noClickCount = 0;
+
+    const komikMesajlar = [
+      "Emin misin Kraliçem? Bir daha düşün bence 🥺",
+      "Yanlış butona bastın galiba, kırmızı olan daha güzel! 👀",
+      "Bak tahtıma geri çıkarım ama yine dayanamam gelirim... 😅",
+      "Bu buton şu an bakım aşamasında, lütfen diğerini deneyin 🛠️❤️",
+      "Küstüm ama yine de en çok seni seviyorum, hadi barışalım 🌹"
+    ];
+    function normalizeText(str) {
+      return str.trim().toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ');
+    }
+
+    function checkName() {
+      const val = normalizeText(document.getElementById('nameInput').value);
+      const errorMsg = document.getElementById('errorMsg');
+
+      if (val === "ŞEYMA SELİN ERASLAN") {
+        isUnlocked = true;
+        document.getElementById('authBox').classList.add('hidden');
+        document.getElementById('bodyRoot').classList.add('unlocked');
+        document.getElementById('hintFooter').classList.add('visible');
+        spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 55);
+      } else {
+        errorMsg.textContent = "Taht sadece gerçek sahibine itaat eder... Tam adını yazmalısın.";
+      }
+    }
+
+    document.getElementById('nameInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') checkName();
+    });
+
+    function openLetter() {
+      document.getElementById('letterModal').classList.add('open');
+    }
+
+    function handleNoClick() {
+      const noBtn = document.getElementById('noBtn');
+      const forgiveBtn = document.getElementById('forgiveBtn');
+      const funnyNote = document.getElementById('funnyNote');
+
+      funnyNote.textContent = komikMesajlar[noClickCount % komikMesajlar.length];
+      noClickCount++;
+
+      const currentScale = 1 + noClickCount * 0.14;
+      forgiveBtn.style.transform = `scale(${Math.min(currentScale, 1.75)})`;
+
+      const randomX = (Math.random() - 0.5) * 90;
+      const randomY = (Math.random() - 0.5) * 35;
+      noBtn.style.transform = `translate(${randomX}px, ${randomY}px) scale(${Math.max(0.7, 1 - noClickCount * 0.06)})`;
+    }
+
+    function acceptForgiveness() {
+      isForgiven = true;
+      document.getElementById('letterTitle').textContent = "İyi ki Varsın Kraliçem! 👑❤️";
+      document.getElementById('letterText').textContent = "Dünyanın en mutlu insanı yaptın beni! Şimdi fermanı kapatıp ekrana dokunarak senin için açan gülleri izleyebilirsin... 🌹✨";
+      document.getElementById('decisionArea').innerHTML = `<button class="forgive-btn" onclick="closeLetter()">Gülleri İzle 🌹</button>`;
+      document.getElementById('funnyNote').textContent = "";
+      spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 65);
+    }
+
+    function closeLetter() {
+      document.getElementById('letterModal').classList.remove('open');
+      spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, 45);
+    }
+
+    const canvas = document.getElementById('petals');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const petals = [];
+
+    class Petal {
+      constructor(x, y, type = 'sakura', burst = false) {
+        this.x = x ?? Math.random() * W;
+        this.y = y ?? -20;
+        this.type = type;
+        this.size = type === 'rose' ? (Math.random() * 8 + 7) : (Math.random() * 6 + 5);
+        this.vx = burst ? (Math.random() - 0.5) * 8 : (Math.random() - 0.5) * 1.5;
+        this.vy = burst ? (Math.random() - 0.7) * 8 : (Math.random() * 1.5 + 0.8);
+        this.angle = Math.random() * Math.PI * 2;
+        this.spin = (Math.random() - 0.5) * 0.06;
+        this.alpha = 1;
+        this.burst = burst;
+      }
+
+      update() {
+        this.x += this.vx + Math.sin(this.angle) * 0.45;
+        this.y += this.vy;
+        this.angle += this.spin;
+        if (this.burst) {
+          this.vy += 0.08;
+          this.alpha -= 0.008;
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.globalAlpha = Math.max(0, this.alpha);
+
+        if (this.type === 'rose') {
+          ctx.fillStyle = '#d90429';
+          ctx.beginPath();
+          ctx.moveTo(0, -this.size);
+          ctx.bezierCurveTo(this.size, -this.size, this.size, this.size, 0, this.size);
+          ctx.bezierCurveTo(-this.size, this.size, -this.size, -this.size, 0, -this.size);
+          ctx.fill();
+        } else if (this.type === 'heart') {
+          const s = this.size * 0.65;
+          ctx.fillStyle = '#ff4d6d';
+          ctx.beginPath();
+          ctx.moveTo(0, s);
+          ctx.bezierCurveTo(-s * 1.8, -s * 0.4, -s * 0.8, -s * 1.6, 0, -s * 0.5);
+          ctx.bezierCurveTo(s * 0.8, -s * 1.6, s * 1.8, -s * 0.4, 0, s);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffb3c6';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, this.size, this.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function spawnBurst(x, y, count = 28) {
+      for (let i = 0; i < count; i++) {
+        const types = isForgiven ? ['rose', 'heart', 'sakura'] : ['rose', 'sakura'];
+        const chosen = types[i % types.length];
+        petals.push(new Petal(x, y, chosen, true));
+      }
+    }
+
+    window.addEventListener('click', (e) => {
+      if (isUnlocked && !e.target.closest('button') && !e.target.closest('.parchment')) {
+        spawnBurst(e.clientX, e.clientY, 24);
+      }
+    });
+
+    function loop() {
+      ctx.clearRect(0, 0, W, H);
+      const maxCount = isUnlocked ? 105 : 42;
+      if (petals.length < maxCount && Math.random() < 0.38) {
+        let chosen = 'sakura';
+        if (isUnlocked) {
+          const r = Math.random();
+          if (isForgiven && r < 0.25) chosen = 'heart';
+          else if (r < 0.6) chosen = 'rose';
+        }
+        petals.push(new Petal(Math.random() * W, -15, chosen, false));
+      }
+
+      for (let i = petals.length - 1; i >= 0; i--) {
+        const p = petals[i];
+        p.update();
+        p.draw();
+        if (p.y > H + 30 || p.alpha <= 0) petals.splice(i, 1);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
